@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Minimalist Cube Timer</title>
+    <!-- IMPORT FONT CHAKRA PETCH (WEIGHT: 700 UNTUK BOLD) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0a0d0f;
+            --text-color: #f8fafc;
+            --accent-color: #00f2fe;
+            --holding-color: #f59e0b;
+            --ready-color: #10b981;
+            --card-bg: #14191d;
+            --border-color: #1e293b;
+            --glow-color: rgba(0, 242, 254, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            justify-content: space-between;
+            padding: 24px 16px;
+        }
+
+        .scramble-area {
+            text-align: center;
+            font-size: 1.15rem;
+            font-weight: 600;
+            line-height: 1.5;
+            letter-spacing: 1.5px;
+            color: #94a3b8;
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+        
+        .scramble-area:active {
+            transform: scale(0.98);
+        }
+
+        .timer-area {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+        }
+
+        /* FONT SEKARANG PAKAI CHAKRA PETCH BOLD */
+        .timer-display {
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700; /* Bold maksimal */
+            font-size: 5.5rem; 
+            font-variant-numeric: tabular-nums;
+            transition: color 0.1s ease, transform 0.15s ease, text-shadow 0.15s ease;
+            letter-spacing: -1px;
+            text-shadow: 0 0 25px rgba(0, 242, 254, 0.25);
+        }
+
+        .instruction {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 25px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+
+        .ready-pulse {
+            animation: pulse-glow 0.8s infinite alternate;
+        }
+
+        @keyframes pulse-glow {
+            from { transform: scale(1); text-shadow: 0 0 20px rgba(16, 185, 129, 0.4); }
+            to { transform: scale(1.03); text-shadow: 0 0 40px rgba(16, 185, 129, 0.8); }
+        }
+
+        .stats-area {
+            background-color: var(--card-bg);
+            border-radius: 24px;
+            padding: 20px;
+            max-height: 38vh;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.4);
+        }
+
+        .stats-summary {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 14px;
+            margin-bottom: 14px;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        /* Font Angka Stat Ikut Chakra Petch Bold */
+        .stats-summary span strong {
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700;
+            color: var(--accent-color);
+            font-size: 1.15rem;
+        }
+        
+        .utility-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            color: #64748b;
+            padding-bottom: 8px;
+        }
+        
+        .toggle-btn {
+            background: none;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .toggle-btn.active {
+            color: var(--accent-color);
+        }
+
+        .history-list {
+            overflow-y: auto;
+            flex-grow: 1;
+            padding-right: 4px;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 6px;
+            border-bottom: 1px solid #1e293b33;
+            font-size: 0.95rem;
+            animation: slideIn 0.2s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .history-item .index {
+            color: #475569;
+            font-weight: 600;
+            font-size: 0.85rem;
+            width: 40px;
+        }
+        
+        .history-item .time-wrap {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* List Riwayat Waktu Pakai Chakra Petch Bold */
+        .history-item .time-val {
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700;
+            color: var(--text-color);
+        }
+        
+        .history-item .badge-pb {
+            background: linear-gradient(135deg, #f59e0b, #ef4444);
+            color: #fff;
+            font-size: 0.65rem;
+            padding: 2px 6px;
+            border-radius: 99px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            font-family: system-ui, sans-serif;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #f1f5f9;
+            opacity: 0.4;
+            cursor: pointer;
+            font-size: 0.8rem;
+            padding: 4px 8px;
+            transition: opacity 0.2s, color 0.2s;
+        }
+        
+        .delete-btn:hover, .delete-btn:active {
+            opacity: 1;
+            color: #ef4444;
+        }
+
+        .history-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .history-list::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="scramble-area" id="scramble" onclick="generateScramble()" title="Klik untuk skip acakan">Generating...</div>
+
+        <div class="timer-area" id="touchZone">
+            <div class="timer-display" id="timerDisplay">0.00</div>
+            <div class="instruction" id="instruction">Tahan untuk bersiap</div>
+        </div>
+
+        <div class="stats-area">
+            <div class="stats-summary">
+                <span>Ao5: <strong id="ao5">-</strong></span>
+                <span>Best: <strong id="bestTime">-</strong></span>
+                <span>Solves: <strong id="totalSolves">0</strong></span>
+            </div>
+            
+            <div class="utility-row">
+                <button class="toggle-btn active" id="audioToggle" onclick="toggleAudio()">
+                    Sound: ON
+                </button>
+                <span onclick="clearAll()" style="cursor:pointer; color:#ef4444; font-weight: 600;">Reset Semua</span>
+            </div>
+
+            <div class="history-list" id="historyList"></div>
+        </div>
+    </div>
+
+    <script>
+        let startTime = 0;
+        let elapsedTime = 0;
+        let timerInterval = null;
+        let currentState = "IDLE"; 
+        let holdTimeout = null;
+        let soundEnabled = true;
+
+        let wakeLock = null;
+        async function requestWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                } catch (err) {
+                    console.log(`WakeLock Error: ${err.message}`);
+                }
+            }
+        }
+
+        document.addEventListener('visibilitychange', async () => {
+            if (wakeLock !== null && document.visibilityState === 'visible') {
+                await requestWakeLock();
+            }
+        });
+
+        const timerDisplay = document.getElementById('timerDisplay');
+        const instruction = document.getElementById('instruction');
+        const touchZone = document.getElementById('touchZone');
+        const scrambleDisplay = document.getElementById('scramble');
+        const historyList = document.getElementById('historyList');
+        const ao5Display = document.getElementById('ao5');
+        const bestDisplay = document.getElementById('bestTime');
+        const totalSolvesDisplay = document.getElementById('totalSolves');
+        const audioToggle = document.getElementById('audioToggle');
+
+        let solves = JSON.parse(localStorage.getItem('cubeSolves')) || [];
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(freq, type, duration) {
+            if (!soundEnabled) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function toggleAudio() {
+            soundEnabled = !soundEnabled;
+            audioToggle.classList.toggle('active', soundEnabled);
+            audioToggle.innerText = soundEnabled ? "Sound: ON" : "Sound: OFF";
+        }
+
+        function init() {
+            generateScramble();
+            updateUI();
+            requestWakeLock();
+        }
+
+        function handleStartTrigger() {
+            if (currentState === "IDLE") {
+                currentState = "HOLDING";
+                timerDisplay.style.color = "var(--holding-color)";
+                timerDisplay.style.textShadow = "0 0 20px rgba(245, 158, 11, 0.4)";
+                timerDisplay.style.transform = "scale(0.95)";
+                instruction.innerText = "Tahan terus...";
+                
+                holdTimeout = setTimeout(() => {
+                    currentState = "READY";
+                    timerDisplay.style.color = "var(--ready-color)";
+                    timerDisplay.classList.add('ready-pulse');
+                    timerDisplay.innerText = "0.00";
+                    instruction.innerText = "LEPASKAN SEKARANG!";
+                    playTone(660, 'sine', 0.1); 
+                }, 500);
+            } else if (currentState === "RUNNING") {
+                stopTimer();
+            }
+        }
+
+        function handleReleaseTrigger() {
+            timerDisplay.style.transform = "scale(1)";
+            if (currentState === "HOLDING") {
+                clearTimeout(holdTimeout);
+                currentState = "IDLE";
+                timerDisplay.style.color = "var(--text-color)";
+                timerDisplay.style.textShadow = "0 0 20px rgba(0, 242, 254, 0.2)";
+                instruction.innerText = "Tahan lebih lama";
+            } else if (currentState === "READY") {
+                clearTimeout(holdTimeout);
+                timerDisplay.classList.remove('ready-pulse');
+                startTimer();
+            }
+        }
+
+        function startTimer() {
+            currentState = "RUNNING";
+            timerDisplay.style.color = "var(--text-color)";
+            timerDisplay.style.textShadow = "0 0 20px rgba(0, 242, 254, 0.4)";
+            instruction.innerText = "KETUK LAYAR UNTUK STOP";
+            startTime = performance.now();
+            
+            timerInterval = setInterval(() => {
+                elapsedTime = performance.now() - startTime;
+                timerDisplay.innerText = (elapsedTime / 1000).toFixed(2);
+            }, 10);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            currentState = "IDLE";
+            instruction.innerText = "Tahan untuk bersiap";
+            playTone(440, 'triangle', 0.15); 
+            
+            const finalTime = parseFloat((elapsedTime / 1000).toFixed(2));
+            solves.unshift({ time: finalTime });
+            localStorage.setItem('cubeSolves', JSON.stringify(solves));
+            
+            generateScramble();
+            updateUI();
+        }
+
+        touchZone.addEventListener('touchstart', (e) => { e.preventDefault(); handleStartTrigger(); });
+        touchZone.addEventListener('touchend', (e) => { e.preventDefault(); handleReleaseTrigger(); });
+        
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') { e.preventDefault(); if(currentState !== "HOLDING" && currentState !== "READY" && currentState !== "RUNNING") handleStartTrigger(); }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space') { e.preventDefault(); handleReleaseTrigger(); }
+        });
+        touchZone.addEventListener('mousedown', (e) => { if(e.pointerType !== 'touch') handleStartTrigger(); });
+        touchZone.addEventListener('mouseup', (e) => { if(e.pointerType !== 'touch') handleReleaseTrigger(); });
+
+        function generateScramble() {
+            const moves = ["R", "L", "U", "D", "F", "B"];
+            const modifiers = ["", "'", "2"];
+            let scramble = [];
+            let lastMove = "";
+            let secondLastMove = "";
+
+            while (scramble.length < 20) {
+                let move = moves[Math.floor(Math.random() * moves.length)];
+                let mod = modifiers[Math.floor(Math.random() * modifiers.length)];
+                
+                if (move !== lastMove && move !== secondLastMove) {
+                    scramble.push(move + mod);
+                    secondLastMove = lastMove;
+                    lastMove = move;
+                }
+            }
+            scrambleDisplay.innerText = scramble.join(" ");
+        }
+
+        function updateUI() {
+            historyList.innerHTML = "";
+            totalSolvesDisplay.innerText = solves.length;
+
+            if (solves.length === 0) {
+                historyList.innerHTML = "<div style='text-align:center; color:#475569; padding-top:30px; font-size:0.85rem; font-weight:500;'>Belum ada catatan waktu. Gas mabar!</div>";
+                bestDisplay.innerText = "-";
+                ao5Display.innerText = "-";
+                return;
+            }
+
+            const times = solves.map(s => s.time);
+            const currentBest = Math.min(...times);
+            bestDisplay.innerText = currentBest.toFixed(2) + "s";
+
+            let pbAssigned = false;
+
+            solves.forEach((solve, index) => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                
+                let pbBadge = '';
+                if (solve.time === currentBest && !pbAssigned) {
+                    pbBadge = `<span class="badge-pb">PB</span>`;
+                    pbAssigned = true; 
+                }
+                
+                item.innerHTML = `
+                    <span class="index">#${solves.length - index}</span>
+                    <div class="time-wrap">
+                        <span class="time-val">${solve.time.toFixed(2)}s</span>
+                        ${pbBadge}
+                    </div>
+                    <button class="delete-btn" onclick="deleteSolve(${index})">Hapus</button>
+                `;
+                historyList.appendChild(item);
+            });
+
+            if (times.length >= 5) {
+                const last5 = times.slice(0, 5);
+                last5.sort((a, b) => a - b);
+                const middle3 = last5.slice(1, 4);
+                const avg = middle3.reduce((a, b) => a + b, 0) / 3;
+                ao5Display.innerText = avg.toFixed(2) + "s";
+            } else {
+                ao5Display.innerText = "-";
+            }
+        }
+
+        function deleteSolve(index) {
+            solves.splice(index, 1);
+            localStorage.setItem('cubeSolves', JSON.stringify(solves));
+            updateUI();
+        }
+
+        function clearAll() {
+            if(confirm("Hapus semua catatan session ini?")) {
+                solves = [];
+                localStorage.removeItem('cubeSolves');
+                updateUI();
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
